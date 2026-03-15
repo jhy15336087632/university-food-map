@@ -1,0 +1,4095 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大学城美食地图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-modal.hidden {
+            display: none;
+        }
+
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .login-box h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #ff6b35;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            background-color: #fafafa;
+            color: #666;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .mode-tabs {
+            display: flex;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 16px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            background: none;
+            color: #666;
+        }
+
+        .mode-tab.active {
+            color: #ff6b35;
+            border-bottom: 3px solid #ff6b35;
+        }
+
+        .content-area {
+            padding: 16px;
+        }
+
+        .ranks-section {
+            margin-bottom: 20px;
+        }
+
+        .ranks-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        .ranks-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            overflow-x: auto;
+        }
+
+        .rank-tab {
+            padding: 8px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            white-space: nowrap;
+            color: #666;
+        }
+
+        .rank-tab.active {
+            background: #ff6b35;
+            color: white;
+        }
+
+        .rank-list {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .rank-item:last-child {
+            border-bottom: none;
+        }
+
+        .rank-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+
+        .rank-number.top1 {
+            background: linear-gradient(135deg, #ffd700, #ffec8b);
+            color: #8b6914;
+        }
+
+        .rank-number.top2 {
+            background: linear-gradient(135deg, #c0c0c0, #e8e8e8);
+            color: #666;
+        }
+
+        .rank-number.top3 {
+            background: linear-gradient(135deg, #cd7f32, #deb887);
+            color: white;
+        }
+
+        .rank-number.other {
+            background: #f0f0f0;
+            color: #999;
+        }
+
+        .rank-info {
+            flex: 1;
+        }
+
+        .rank-name {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .rank-desc {
+            font-size: 13px;
+            color: #999;
+        }
+
+        .rank-tag {
+            background: #fff0e6;
+            color: #ff6b35;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        .rank-search-hint {
+            font-size: 11px;
+            color: #bbb;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .rank-search-hint::before {
+            content: '👤';
+            font-size: 10px;
+        }
+
+        .rank-image {
+            width: 60px;
+            height: 60px;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-right: 12px;
+        }
+
+        .posts-section {
+            margin-top: 20px;
+        }
+
+        .posts-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        .post-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .post-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+
+        .post-user {
+            flex: 1;
+        }
+
+        .post-username {
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+        .post-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        .post-content {
+            padding: 0 16px 16px;
+        }
+
+        .post-text {
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 12px;
+        }
+
+        .post-image {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            object-fit: cover;
+            height: 200px;
+        }
+
+        .post-footer {
+            display: flex;
+            gap: 24px;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .post-action {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .post-action:hover {
+            color: #ff6b35;
+        }
+
+        .post-action.liked {
+            color: #ff6b35;
+        }
+
+        .schedule-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .schedule-modal.hidden {
+            display: none;
+        }
+
+        .schedule-box {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .schedule-box h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ff6b35;
+            font-size: 20px;
+        }
+
+        .schedule-desc {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .schedule-options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .schedule-btn {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            background: white;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .schedule-btn:hover {
+            border-color: #ff6b35;
+            background: #fff5f0;
+        }
+
+        .schedule-btn.primary {
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+            border: none;
+        }
+
+        .schedule-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+        }
+
+        .skip-btn {
+            text-align: center;
+            color: #999;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .skip-btn:hover {
+            color: #ff6b35;
+        }
+
+        .food-section {
+            display: none;
+        }
+
+        .food-section.active {
+            display: block;
+        }
+
+        .filter-section {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+
+        .filter-group {
+            margin-bottom: 16px;
+        }
+
+        .filter-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .filter-title {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .filter-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-option {
+            padding: 6px 14px;
+            background: #f5f5f5;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+            color: #666;
+            border: none;
+        }
+
+        .filter-option.active {
+            background: #ff6b35;
+            color: white;
+        }
+
+        .course-hint {
+            background: linear-gradient(135deg, #fff5e6, #ffe6cc);
+            border: 1px solid #ffd4a3;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .course-hint.hidden {
+            display: none;
+        }
+
+        .course-hint-icon {
+            font-size: 20px;
+        }
+
+        .course-hint-text {
+            font-size: 13px;
+            color: #995500;
+        }
+
+        .shop-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .shop-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+        }
+
+        .shop-image {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+        }
+
+        .shop-info {
+            flex: 1;
+            padding: 12px;
+        }
+
+        .shop-name {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        .shop-tags {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+
+        .shop-tag {
+            font-size: 11px;
+            padding: 2px 8px;
+            background: #f0f0f0;
+            border-radius: 8px;
+            color: #666;
+        }
+
+        .shop-tag.quick {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .shop-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .shop-price {
+            font-size: 14px;
+            color: #ff6b35;
+            font-weight: 500;
+        }
+
+        .shop-distance {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .schedule-display-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+        }
+
+        .schedule-display-modal.hidden {
+            display: none;
+        }
+
+        .schedule-display-box {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 480px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .schedule-display-box h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #ff6b35;
+            font-size: 20px;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+
+        .schedule-table th,
+        .schedule-table td {
+            border: 1px solid #e0e0e0;
+            padding: 10px 8px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .schedule-table th {
+            background: #fff5f0;
+            color: #ff6b35;
+            font-weight: 500;
+        }
+
+        .schedule-table td {
+            background: #fafafa;
+        }
+
+        .schedule-table .has-class {
+            background: #fff0e6;
+            color: #ff6b35;
+            font-weight: 500;
+        }
+
+        .confirm-schedule-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .confirm-schedule-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 107, 53, 0.4);
+        }
+
+        .shop-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-left: 12px;
+        }
+
+        .shop-action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .shop-action-btn.takeout {
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+        }
+
+        .shop-action-btn.instore {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .order-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            z-index: 1002;
+            overflow-y: auto;
+        }
+
+        .order-modal.hidden {
+            display: none;
+        }
+
+        .order-content {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            min-height: 100vh;
+            margin-left: auto;
+        }
+
+        .order-header {
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .back-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .order-title {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .menu-section {
+            padding: 16px;
+        }
+
+        .menu-category {
+            margin-bottom: 24px;
+        }
+
+        .menu-category-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .menu-item {
+            display: flex;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .menu-item-image {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            object-fit: cover;
+            margin-right: 12px;
+        }
+
+        .menu-item-info {
+            flex: 1;
+        }
+
+        .menu-item-name {
+            font-size: 15px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .menu-item-desc {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 8px;
+        }
+
+        .menu-item-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .menu-item-price {
+            font-size: 16px;
+            color: #ff6b35;
+            font-weight: bold;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quantity-btn {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 50%;
+            background: #ff6b35;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .quantity-btn:disabled {
+            background: #e0e0e0;
+            cursor: not-allowed;
+        }
+
+        .quantity-num {
+            font-size: 14px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .combo-section {
+            background: #fff5f0;
+            padding: 16px;
+            margin: 16px;
+            border-radius: 12px;
+            border: 2px dashed #ff6b35;
+        }
+
+        .combo-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #ff6b35;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .combo-badge {
+            background: #ff6b35;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        .combo-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #ffe6d9;
+        }
+
+        .combo-item:last-child {
+            border-bottom: none;
+        }
+
+        .combo-price {
+            color: #ff6b35;
+            font-weight: bold;
+        }
+
+        .combo-original-price {
+            text-decoration: line-through;
+            color: #999;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+
+        .order-cart {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .cart-total {
+            font-size: 18px;
+        }
+
+        .cart-total-price {
+            color: #ff6b35;
+            font-weight: bold;
+        }
+
+        .cart-btn {
+            background: linear-gradient(135deg, #ff6b35, #ff8c42);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .address-form {
+            padding: 16px;
+        }
+
+        .address-group {
+            margin-bottom: 16px;
+        }
+
+        .address-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .address-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .address-input:focus {
+            outline: none;
+            border-color: #ff6b35;
+        }
+
+        .status-page {
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .status-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .status-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .status-desc {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .status-info {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: left;
+            margin-bottom: 30px;
+        }
+
+        .status-info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .reviews-section {
+            padding: 16px;
+            background: #f9f9f9;
+            margin-top: 16px;
+        }
+
+        .reviews-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            color: #333;
+        }
+
+        .review-card {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .review-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .review-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+
+        .review-user-info {
+            flex: 1;
+        }
+
+        .review-username {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .review-rating {
+            color: #ffd700;
+            font-size: 12px;
+        }
+
+        .review-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .review-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+
+        .shop-card {
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .shop-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        .shop-detail-page {
+            padding: 20px;
+            padding-bottom: 40px;
+        }
+
+        .shop-detail-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .shop-detail-info {
+            margin-bottom: 20px;
+        }
+
+        .shop-detail-name {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .shop-detail-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .shop-detail-bottom {
+            display: flex;
+            gap: 16px;
+            color: #666;
+        }
+
+        .shop-detail-price, .shop-detail-distance {
+            font-size: 14px;
+        }
+
+        .shop-choose-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .shop-choose-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .shop-choose-btn.takeout {
+            background: #ff6b35;
+            color: white;
+        }
+
+        .shop-choose-btn.instore {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .shop-detail-menu {
+            background: #f9f9f9;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .shop-detail-menu-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .shop-detail-menu-category {
+            margin-bottom: 12px;
+        }
+
+        .shop-detail-menu-cat-name {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .shop-detail-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+        }
+
+        .shop-detail-menu-item-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .shop-detail-menu-item-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .shop-detail-menu-item-price {
+            font-size: 14px;
+            color: #ff6b35;
+            margin-top: 4px;
+        }
+
+        .buddy-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 0 4px;
+        }
+
+        .buddy-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .post-buddy-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .buddy-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .buddy-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .buddy-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .buddy-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .buddy-card-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 12px;
+        }
+
+        .buddy-card-user {
+            flex: 1;
+        }
+
+        .buddy-card-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .buddy-card-meta {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .buddy-card-content {
+            margin-bottom: 12px;
+        }
+
+        .buddy-card-food {
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .buddy-card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .buddy-card-tag {
+            background: #f0f0f0;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .buddy-card-tag.takeout {
+            background: #fff3e0;
+            color: #ff6b35;
+        }
+
+        .buddy-card-tag.instore {
+            background: #e8f5e9;
+            color: #4CAF50;
+        }
+
+        .buddy-card-desc {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .buddy-card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .buddy-card-time {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .buddy-card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .buddy-card-action-btn {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .buddy-card-action-btn.chat {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .buddy-card-action-btn.delete {
+            background: #ffebee;
+            color: #f44336;
+        }
+
+        .post-buddy-modal, .chat-modal, .group-chat-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .post-buddy-modal.hidden, .chat-modal.hidden, .group-chat-modal.hidden {
+            display: none;
+        }
+
+        .post-buddy-box {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .post-buddy-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .post-buddy-header h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .close-modal-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .post-buddy-form {
+            padding: 20px;
+        }
+
+        .post-buddy-form .form-group {
+            margin-bottom: 20px;
+        }
+
+        .post-buddy-form label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .post-buddy-form input,
+        .post-buddy-form select,
+        .post-buddy-form textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: normal;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        .post-buddy-submit {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .chat-box {
+            background: white;
+            width: 90%;
+            max-width: 400px;
+            height: 80vh;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .chat-header .back-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .chat-header .close-modal-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .chat-title {
+            font-size: 16px;
+            font-weight: 600;
+            flex: 1;
+            text-align: center;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .chat-message {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .chat-message.received {
+            background: #f0f0f0;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-message.sent {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-input-area {
+            display: flex;
+            gap: 10px;
+            padding: 16px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 24px;
+            font-size: 14px;
+        }
+
+        .chat-send-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 24px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .chat-actions {
+            padding: 12px 20px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .apply-group-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 24px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .apply-group-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .apply-group-btn.applied {
+            background: #4CAF50;
+            cursor: not-allowed;
+        }
+
+        .buddy-bottom-nav {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            background: white;
+            border-top: 1px solid #f0f0f0;
+            position: sticky;
+            bottom: 0;
+        }
+
+        .bottom-nav-btn {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 8px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .bottom-nav-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .nav-icon {
+            font-size: 24px;
+        }
+
+        .nav-text {
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .my-buddies-modal, .my-groups-modal, .my-messages-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .my-buddies-modal.hidden, .my-groups-modal.hidden, .my-messages-modal.hidden {
+            display: none;
+        }
+
+        .my-buddies-box, .my-groups-box, .my-messages-box {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .my-buddies-header, .my-groups-header, .my-messages-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .my-buddies-title, .my-groups-title, .my-messages-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .my-buddies-content, .my-groups-content, .my-messages-content {
+            padding: 20px;
+        }
+
+        .buddy-item, .group-item, .message-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .buddy-avatar, .group-avatar, .message-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 12px;
+        }
+
+        .buddy-info, .group-info, .message-info {
+            flex: 1;
+        }
+
+        .buddy-name, .group-name, .message-title {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .buddy-detail, .group-detail, .message-detail {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+
+        .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .customer-service-modal, .complaint-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .customer-service-modal.hidden, .complaint-modal.hidden {
+            display: none;
+        }
+
+        .customer-service-box, .complaint-box {
+            background: white;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .customer-service-header, .complaint-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .customer-service-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .complaint-form {
+            padding: 20px;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .form-select:focus {
+            border-color: #667eea;
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.3s;
+            resize: vertical;
+            min-height: 100px;
+            font-family: inherit;
+        }
+
+        .form-textarea:focus {
+            border-color: #667eea;
+        }
+
+        .submit-complaint-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 24px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: transform 0.2s;
+        }
+
+        .submit-complaint-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 20px;
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .user-center-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .user-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .user-center-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .user-center-modal.hidden {
+            display: none;
+        }
+
+        .user-center-box {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            border-radius: 20px 20px 0 0;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+            }
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        .user-center-header {
+            display: flex;
+            justify-content: flex-end;
+            padding: 16px 20px;
+        }
+
+        .user-center-content {
+            padding: 0 20px 30px;
+        }
+
+        .user-profile {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #f0f0f0;
+            margin-bottom: 20px;
+        }
+
+        .user-profile-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 32px;
+            margin: 0 auto 16px;
+        }
+
+        .user-profile-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .user-profile-school {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 12px;
+        }
+
+        .user-profile-badge {
+            display: inline-block;
+        }
+
+        .badge-verified {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .user-menu-list {
+            margin-bottom: 24px;
+        }
+
+        .user-menu-item {
+            display: flex;
+            align-items: center;
+            padding: 16px 0;
+            border-bottom: 1px solid #f5f5f5;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .user-menu-item:hover {
+            background: #f9f9f9;
+            margin: 0 -20px;
+            padding: 16px 20px;
+        }
+
+        .user-menu-icon {
+            font-size: 20px;
+            margin-right: 12px;
+            width: 28px;
+            text-align: center;
+        }
+
+        .user-menu-item span:nth-child(2) {
+            flex: 1;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .user-menu-arrow {
+            font-size: 20px;
+            color: #ccc;
+        }
+
+        .user-stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 12px;
+        }
+
+        .user-stat-item {
+            text-align: center;
+        }
+
+        .user-stat-num {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 4px;
+        }
+
+        .user-stat-label {
+            font-size: 13px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-modal" id="loginModal">
+        <div class="login-box">
+            <h2>🍽️ 大学城美食地图</h2>
+            <div class="form-group">
+                <label>学校</label>
+                <input type="text" value="ABC大学" readonly>
+            </div>
+            <div class="form-group">
+                <label>手机号</label>
+                <input type="text" value="19232158057" readonly>
+            </div>
+            <div class="form-group">
+                <label>验证码</label>
+                <input type="text" value="123456" readonly>
+            </div>
+            <button class="login-btn" onclick="login()">一键登录</button>
+        </div>
+    </div>
+
+    <div class="schedule-modal hidden" id="scheduleModal">
+        <div class="schedule-box">
+            <h2>📅 导入课程表</h2>
+            <p class="schedule-desc">导入课程表后，系统会根据你的课程时间智能推荐美食哦～</p>
+            <div class="schedule-options">
+                <button class="schedule-btn" onclick="importSchedule('pdf')">📄 导入PDF/Excel/Word</button>
+                <button class="schedule-btn primary" onclick="showScheduleDisplay()">✏️ 在线填写课程表</button>
+            </div>
+            <div class="skip-btn" onclick="skipSchedule()">跳过，先不录入</div>
+        </div>
+    </div>
+
+    <div class="schedule-display-modal hidden" id="scheduleDisplayModal">
+        <div class="schedule-display-box">
+            <h2>📅 我的课程表</h2>
+            <table class="schedule-table">
+                <thead>
+                    <tr>
+                        <th>时间</th>
+                        <th>周一</th>
+                        <th>周二</th>
+                        <th>周三</th>
+                        <th>周四</th>
+                        <th>周五</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>第1-2节<br>8:00-9:40</td>
+                        <td class="has-class">高等数学</td>
+                        <td></td>
+                        <td class="has-class">大学英语</td>
+                        <td></td>
+                        <td class="has-class">线性代数</td>
+                    </tr>
+                    <tr>
+                        <td>第3-4节<br>10:00-11:40</td>
+                        <td></td>
+                        <td class="has-class">程序设计</td>
+                        <td></td>
+                        <td class="has-class">物理实验</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>第5-6节<br>14:00-15:40</td>
+                        <td class="has-class">高等数学</td>
+                        <td></td>
+                        <td class="has-class">思想政治</td>
+                        <td></td>
+                        <td class="has-class">大学体育</td>
+                    </tr>
+                    <tr>
+                        <td>第7-8节<br>16:00-17:40</td>
+                        <td></td>
+                        <td class="has-class">计算机基础</td>
+                        <td></td>
+                        <td class="has-class">心理健康</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button class="confirm-schedule-btn" onclick="confirmSchedule()">确认课程表</button>
+        </div>
+    </div>
+
+    <div class="order-modal hidden" id="orderModal">
+        <div class="order-content" id="orderContent">
+        </div>
+    </div>
+
+    <div class="post-buddy-modal hidden" id="postBuddyModal">
+        <div class="post-buddy-box">
+            <div class="post-buddy-header">
+                <h2>📝 发布找搭子</h2>
+                <button class="close-modal-btn" onclick="closePostBuddyModal()">✕</button>
+            </div>
+            <div class="post-buddy-form">
+                <div class="form-group">
+                    <label>想吃什么</label>
+                    <input type="text" id="buddyFood" placeholder="例如：麦当劳、火锅、烧烤">
+                </div>
+                <div class="form-group">
+                    <label>就餐方式</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="buddyType" value="takeout" checked> 拼单点外卖</label>
+                        <label><input type="radio" name="buddyType" value="instore"> 结伴到店</label>
+                        <label><input type="radio" name="buddyType" value="both"> 都可以</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>期望学校</label>
+                    <select id="buddySchool">
+                        <option value="all">不限学校</option>
+                        <option value="abc">ABC大学</option>
+                        <option value="def">DEF大学</option>
+                        <option value="ghi">GHI大学</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>性别偏好</label>
+                    <div class="radio-group">
+                        <label><input type="radio" name="buddyGender" value="all" checked> 不限</label>
+                        <label><input type="radio" name="buddyGender" value="male"> 男生</label>
+                        <label><input type="radio" name="buddyGender" value="female"> 女生</label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>专业偏好</label>
+                    <input type="text" id="buddyMajor" placeholder="选填，例如：计算机、经管">
+                </div>
+                <div class="form-group">
+                    <label>补充说明</label>
+                    <textarea id="buddyDesc" rows="3" placeholder="说说你的想法..."></textarea>
+                </div>
+                <button class="post-buddy-submit" onclick="submitBuddyPost()">发布</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-modal hidden" id="chatModal">
+        <div class="chat-box">
+            <div class="chat-header">
+                <button class="back-btn" onclick="closeChatModal()">←</button>
+                <span class="chat-title" id="chatTitle">聊天</span>
+                <button class="close-modal-btn" onclick="closeChatModal()">✕</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-actions" id="chatActions">
+                <button class="apply-group-btn" onclick="applyToGroup()">👥 申请进群</button>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="输入消息..." onkeypress="handleChatKeypress(event)">
+                <button class="chat-send-btn" onclick="sendChatMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="group-chat-modal hidden" id="groupChatModal">
+        <div class="chat-box">
+            <div class="chat-header">
+                <button class="back-btn" onclick="closeGroupChat()">←</button>
+                <span class="chat-title" id="groupChatTitle">群聊</span>
+                <button class="close-modal-btn" onclick="closeGroupChat()">✕</button>
+            </div>
+            <div class="chat-messages" id="groupChatMessages"></div>
+            <div class="chat-input-area">
+                <input type="text" id="groupChatInput" placeholder="输入消息..." onkeypress="handleGroupChatKeypress(event)">
+                <button class="chat-send-btn" onclick="sendGroupChatMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="my-buddies-modal hidden" id="myBuddiesModal">
+        <div class="my-buddies-box">
+            <div class="my-buddies-header">
+                <span class="my-buddies-title">👫 我的饭搭子</span>
+                <button class="close-modal-btn" onclick="closeMyBuddies()">✕</button>
+            </div>
+            <div class="my-buddies-content" id="myBuddiesContent"></div>
+        </div>
+    </div>
+
+    <div class="my-groups-modal hidden" id="myGroupsModal">
+        <div class="my-groups-box">
+            <div class="my-groups-header">
+                <span class="my-groups-title">👥 我的群聊</span>
+                <button class="close-modal-btn" onclick="closeMyGroups()">✕</button>
+            </div>
+            <div class="my-groups-content" id="myGroupsContent"></div>
+        </div>
+    </div>
+
+    <div class="my-messages-modal hidden" id="myMessagesModal">
+        <div class="my-messages-box">
+            <div class="my-messages-header">
+                <span class="my-messages-title">💬 消息</span>
+                <button class="close-modal-btn" onclick="closeMyMessages()">✕</button>
+            </div>
+            <div class="my-messages-content" id="myMessagesContent"></div>
+        </div>
+    </div>
+
+    <div class="user-center-modal hidden" id="userCenterModal">
+        <div class="user-center-box">
+            <div class="user-center-header">
+                <button class="close-modal-btn" onclick="closeUserCenter()">✕</button>
+            </div>
+            <div class="user-center-content">
+                <div class="user-profile">
+                    <div class="user-profile-avatar">我</div>
+                    <div class="user-profile-name">美食探索者</div>
+                    <div class="user-profile-school">ABC大学 · 计算机学院</div>
+                    <div class="user-profile-badge">
+                        <span class="badge-verified">✅ 已认证学生</span>
+                    </div>
+                </div>
+                
+                <div class="user-menu-list">
+                    <div class="user-menu-item" onclick="alert('我的订单功能开发中...')">
+                        <span class="user-menu-icon">📦</span>
+                        <span>我的订单</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('我的收藏功能开发中...')">
+                        <span class="user-menu-icon">❤️</span>
+                        <span>我的收藏</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('我的优惠券功能开发中...')">
+                        <span class="user-menu-icon">🎫</span>
+                        <span>我的优惠券</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('学生认证功能开发中...')">
+                        <span class="user-menu-icon">🎓</span>
+                        <span>学生认证</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('地址管理功能开发中...')">
+                        <span class="user-menu-icon">📍</span>
+                        <span>地址管理</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('消息通知功能开发中...')">
+                        <span class="user-menu-icon">🔔</span>
+                        <span>消息通知</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('帮助与反馈功能开发中...')">
+                        <span class="user-menu-icon">❓</span>
+                        <span>帮助与反馈</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="openCustomerService()">
+                        <span class="user-menu-icon">💁</span>
+                        <span>在线客服</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="openComplaint()">
+                        <span class="user-menu-icon">📝</span>
+                        <span>投诉建议</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                    <div class="user-menu-item" onclick="alert('设置功能开发中...')">
+                        <span class="user-menu-icon">⚙️</span>
+                        <span>设置</span>
+                        <span class="user-menu-arrow">›</span>
+                    </div>
+                </div>
+                
+                <div class="user-stats">
+                    <div class="user-stat-item">
+                        <div class="user-stat-num">12</div>
+                        <div class="user-stat-label">已下单</div>
+                    </div>
+                    <div class="user-stat-item">
+                        <div class="user-stat-num">28</div>
+                        <div class="user-stat-label">收藏店铺</div>
+                    </div>
+                    <div class="user-stat-item">
+                        <div class="user-stat-num">5</div>
+                        <div class="user-stat-label">饭搭子</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="customer-service-modal hidden" id="customerServiceModal">
+        <div class="customer-service-box">
+            <div class="customer-service-header">
+                <button class="back-btn" onclick="closeCustomerService()">←</button>
+                <span class="customer-service-title">💁 在线客服</span>
+                <button class="close-modal-btn" onclick="closeCustomerService()">✕</button>
+            </div>
+            <div class="chat-messages" id="customerServiceMessages">
+                <div class="chat-message received">
+                    您好！欢迎来到大学城美食地图客服中心！有什么可以帮助您的吗？😊
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="customerServiceInput" placeholder="输入您的问题..." onkeypress="handleCustomerServiceKeypress(event)">
+                <button class="chat-send-btn" onclick="sendCustomerServiceMessage()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="complaint-modal hidden" id="complaintModal">
+        <div class="complaint-box">
+            <div class="complaint-header">
+                <h2>📝 投诉建议</h2>
+                <button class="close-modal-btn" onclick="closeComplaint()">✕</button>
+            </div>
+            <div class="complaint-form">
+                <div class="form-group">
+                    <label class="form-label">投诉类型</label>
+                    <select class="form-select" id="complaintType">
+                        <option value="">请选择投诉类型</option>
+                        <option value="food">食品质量问题</option>
+                        <option value="service">服务态度问题</option>
+                        <option value="delivery">配送问题</option>
+                        <option value="price">价格问题</option>
+                        <option value="other">其他问题</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">详细描述</label>
+                    <textarea class="form-textarea" id="complaintContent" placeholder="请详细描述您遇到的问题..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">联系方式（选填）</label>
+                    <input type="text" class="form-input" id="complaintContact" placeholder="请留下您的联系方式">
+                </div>
+                <button class="submit-complaint-btn" onclick="submitComplaint()">提交投诉</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container" id="appContainer" style="display: none;">
+        <div class="header">
+            <div class="header-left">
+                <h1>🍽️ 大学城美食地图</h1>
+                <p>发现身边的美味</p>
+            </div>
+            <button class="user-center-btn" onclick="openUserCenter()">
+                <div class="user-avatar">我</div>
+            </button>
+        </div>
+
+        <div class="mode-tabs">
+            <button class="mode-tab active" onclick="switchMode('eat')">吃什么</button>
+            <button class="mode-tab" onclick="switchMode('food')">去恰饭</button>
+            <button class="mode-tab" onclick="switchMode('buddy')">饭搭子</button>
+        </div>
+
+        <div class="content-area">
+            <div id="eatSection" class="food-section active">
+                <div class="ranks-section">
+                    <h3 class="ranks-title">🔥 人气榜单</h3>
+                    <div class="ranks-tabs">
+                        <button class="rank-tab active" onclick="switchRank('hot')">大学城热搜榜</button>
+                        <button class="rank-tab" onclick="switchRank('new')">新店榜</button>
+                        <button class="rank-tab" onclick="switchRank('sale')">优惠榜</button>
+                    </div>
+                    <div class="rank-list" id="rankList"></div>
+                </div>
+
+                <div class="posts-section">
+                    <h3 class="posts-title">✨ 同学分享</h3>
+                    <div id="postsList"></div>
+                </div>
+            </div>
+
+            <div id="foodSection" class="food-section">
+                <div class="filter-section">
+                    <div class="filter-group">
+                        <div class="filter-title">🍽️ 就餐方式</div>
+                        <div class="filter-options" id="eatTypeFilter">
+                            <button class="filter-option" data-filter="eatType" data-value="all" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-option" data-filter="eatType" data-value="takeout" onclick="toggleFilter(this)">外卖</button>
+                            <button class="filter-option" data-filter="eatType" data-value="instore" onclick="toggleFilter(this)">到店</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-title">🌶️ 菜系</div>
+                        <div class="filter-options" id="cuisineFilter">
+                            <button class="filter-option" data-filter="cuisine" data-value="all" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-option" data-filter="cuisine" data-value="chuancai" onclick="toggleFilter(this)">川菜</button>
+                            <button class="filter-option" data-filter="cuisine" data-value="yuecai" onclick="toggleFilter(this)">粤菜</button>
+                            <button class="filter-option" data-filter="cuisine" data-value="riben" onclick="toggleFilter(this)">日料</button>
+                            <button class="filter-option" data-filter="cuisine" data-value="hanguo" onclick="toggleFilter(this)">韩餐</button>
+                            <button class="filter-option" data-filter="cuisine" data-value="xican" onclick="toggleFilter(this)">西餐</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-title">📍 距离</div>
+                        <div class="filter-options" id="distanceFilter">
+                            <button class="filter-option" data-filter="distance" data-value="all" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-option" data-filter="distance" data-value="500" onclick="toggleFilter(this)">500m内</button>
+                            <button class="filter-option" data-filter="distance" data-value="1000" onclick="toggleFilter(this)">1km内</button>
+                            <button class="filter-option" data-filter="distance" data-value="2000" onclick="toggleFilter(this)">2km内</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-title">💰 价格</div>
+                        <div class="filter-options" id="priceFilter">
+                            <button class="filter-option" data-filter="price" data-value="all" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-option" data-filter="price" data-value="15" onclick="toggleFilter(this)">15元以下</button>
+                            <button class="filter-option" data-filter="price" data-value="30" onclick="toggleFilter(this)">15-30元</button>
+                            <button class="filter-option" data-filter="price" data-value="50" onclick="toggleFilter(this)">30-50元</button>
+                            <button class="filter-option" data-filter="price" data-value="100" onclick="toggleFilter(this)">50元以上</button>
+                        </div>
+                    </div>
+                    <div class="filter-group">
+                        <div class="filter-title">👥 人数</div>
+                        <div class="filter-options" id="peopleFilter">
+                            <button class="filter-option" data-filter="people" data-value="all" onclick="toggleFilter(this)">全部</button>
+                            <button class="filter-option" data-filter="people" data-value="1" onclick="toggleFilter(this)">一人食</button>
+                            <button class="filter-option" data-filter="people" data-value="2" onclick="toggleFilter(this)">2-3人</button>
+                            <button class="filter-option" data-filter="people" data-value="4" onclick="toggleFilter(this)">4人以上</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="course-hint" id="courseHint">
+                    <span class="course-hint-icon">⏰</span>
+                    <span class="course-hint-text">50分钟后高等数学课即将开始，优先为你推荐可以速战速决的美食</span>
+                </div>
+
+                <div class="shop-list" id="shopList"></div>
+            </div>
+
+            <div id="buddySection" class="food-section">
+                <div class="buddy-header">
+                    <h3 class="buddy-title">👥 寻找饭搭子</h3>
+                    <button class="post-buddy-btn" onclick="openPostBuddyModal()">+ 发布找搭子</button>
+                </div>
+                <div class="buddy-list" id="buddyList"></div>
+                <div class="buddy-bottom-nav">
+                    <button class="bottom-nav-btn" onclick="openMyBuddies()">
+                        <span class="nav-icon">👫</span>
+                        <span class="nav-text">我的饭搭子</span>
+                    </button>
+                    <button class="bottom-nav-btn" onclick="openMyGroups()">
+                        <span class="nav-icon">👥</span>
+                        <span class="nav-text">我的群聊</span>
+                    </button>
+                    <button class="bottom-nav-btn" onclick="openMyMessages()">
+                        <span class="nav-icon">💬</span>
+                        <span class="nav-text">消息</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isFirstTimeFood = true;
+        let hasSchedule = false;
+        let currentFilters = {
+            eatType: 'all',
+            cuisine: 'all',
+            distance: 'all',
+            price: 'all',
+            people: 'all'
+        };
+
+        const shopData = [
+            { 
+                name: '麦当劳 (大学城店)', 
+                tags: ['快餐', '汉堡', '速食'], 
+                price: '人均25元', 
+                distance: '300m',
+                image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'xican',
+                distanceNum: 300,
+                priceNum: 25,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '重庆小面王', 
+                tags: ['川菜', '小面', '麻辣'], 
+                price: '人均18元', 
+                distance: '500m',
+                image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'chuancai',
+                distanceNum: 500,
+                priceNum: 18,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '韩式炸鸡啤酒屋', 
+                tags: ['韩餐', '炸鸡', '聚会'], 
+                price: '人均45元', 
+                distance: '800m',
+                image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'hanguo',
+                distanceNum: 800,
+                priceNum: 45,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '日式拉面屋', 
+                tags: ['日料', '拉面', '豚骨'], 
+                price: '人均38元', 
+                distance: '600m',
+                image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'riben',
+                distanceNum: 600,
+                priceNum: 38,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '潮汕牛肉火锅', 
+                tags: ['粤菜', '火锅', '聚餐'], 
+                price: '人均80元', 
+                distance: '1.2km',
+                image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'yuecai',
+                distanceNum: 1200,
+                priceNum: 80,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '沙县小吃', 
+                tags: ['小吃', '实惠', '快餐'], 
+                price: '人均12元', 
+                distance: '200m',
+                image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'chuancai',
+                distanceNum: 200,
+                priceNum: 12,
+                people: [1],
+                isQuick: true
+            },
+            { 
+                name: '意式西餐厅', 
+                tags: ['西餐', '牛排', '约会'], 
+                price: '人均120元', 
+                distance: '1.5km',
+                image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'xican',
+                distanceNum: 1500,
+                priceNum: 120,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '蜜雪冰城', 
+                tags: ['奶茶', '饮品', '便宜'], 
+                price: '人均8元', 
+                distance: '150m',
+                image: 'https://images.unsplash.com/photo-1558857563-b371033873b8?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'chuancai',
+                distanceNum: 150,
+                priceNum: 8,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '麻婆豆腐馆', 
+                tags: ['川菜', '麻辣', '下饭'], 
+                price: '人均22元', 
+                distance: '400m',
+                image: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'chuancai',
+                distanceNum: 400,
+                priceNum: 22,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '回锅肉餐厅', 
+                tags: ['川菜', '经典', '聚餐'], 
+                price: '人均35元', 
+                distance: '700m',
+                image: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'chuancai',
+                distanceNum: 700,
+                priceNum: 35,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '港式茶餐厅', 
+                tags: ['粤菜', '早茶', '点心'], 
+                price: '人均55元', 
+                distance: '900m',
+                image: 'https://images.unsplash.com/photo-1525755662778-989d0524087e?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'yuecai',
+                distanceNum: 900,
+                priceNum: 55,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '粤式烧腊店', 
+                tags: ['粤菜', '烧鹅', '快餐'], 
+                price: '人均28元', 
+                distance: '350m',
+                image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'yuecai',
+                distanceNum: 350,
+                priceNum: 28,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '日式寿司店', 
+                tags: ['日料', '寿司', '新鲜'], 
+                price: '人均68元', 
+                distance: '1.1km',
+                image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'riben',
+                distanceNum: 1100,
+                priceNum: 68,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '日式盖饭屋', 
+                tags: ['日料', '盖饭', '速食'], 
+                price: '人均32元', 
+                distance: '450m',
+                image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'riben',
+                distanceNum: 450,
+                priceNum: 32,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '韩式烤肉店', 
+                tags: ['韩餐', '烤肉', '聚会'], 
+                price: '人均75元', 
+                distance: '1.3km',
+                image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'hanguo',
+                distanceNum: 1300,
+                priceNum: 75,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '韩式石锅拌饭', 
+                tags: ['韩餐', '拌饭', '快餐'], 
+                price: '人均26元', 
+                distance: '550m',
+                image: 'https://images.unsplash.com/photo-1553163147-622ab57be1c7?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'hanguo',
+                distanceNum: 550,
+                priceNum: 26,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '肯德基 (大学城店)', 
+                tags: ['西餐', '炸鸡', '速食'], 
+                price: '人均28元', 
+                distance: '380m',
+                image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'xican',
+                distanceNum: 380,
+                priceNum: 28,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '意大利面馆', 
+                tags: ['西餐', '意面', '约会'], 
+                price: '人均58元', 
+                distance: '1.4km',
+                image: 'https://images.unsplash.com/photo-1563379926898-05f4575a45d8?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'xican',
+                distanceNum: 1400,
+                priceNum: 58,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '兰州拉面店', 
+                tags: ['面食', '拉面', '实惠'], 
+                price: '人均15元', 
+                distance: '250m',
+                image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'chuancai',
+                distanceNum: 250,
+                priceNum: 15,
+                people: [1],
+                isQuick: true
+            },
+            { 
+                name: '黄焖鸡米饭', 
+                tags: ['川菜', '下饭', '快餐'], 
+                price: '人均20元', 
+                distance: '420m',
+                image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'chuancai',
+                distanceNum: 420,
+                priceNum: 20,
+                people: [1, 2],
+                isQuick: true
+            },
+            { 
+                name: '韩式年糕火锅', 
+                tags: ['韩餐', '火锅', '聚餐'], 
+                price: '人均65元', 
+                distance: '1.6km',
+                image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'hanguo',
+                distanceNum: 1600,
+                priceNum: 65,
+                people: [2, 4],
+                isQuick: false
+            },
+            { 
+                name: '日式天妇罗', 
+                tags: ['日料', '炸物', '精致'], 
+                price: '人均48元', 
+                distance: '850m',
+                image: 'https://images.unsplash.com/photo-1617196034796-73dfa7b1fd56?w=200&h=200&fit=crop',
+                eatType: ['instore'],
+                cuisine: 'riben',
+                distanceNum: 850,
+                priceNum: 48,
+                people: [2],
+                isQuick: true
+            },
+            { 
+                name: '粤式糖水铺', 
+                tags: ['粤菜', '甜品', '下午茶'], 
+                price: '人均18元', 
+                distance: '320m',
+                image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop',
+                eatType: ['takeout', 'instore'],
+                cuisine: 'yuecai',
+                distanceNum: 320,
+                priceNum: 18,
+                people: [1, 2],
+                isQuick: true
+            }
+        ];
+
+        const rankData = {
+            hot: [
+                { name: '重庆小面', desc: '超辣超香，每天排队', tag: '人气王', searchHint: 'DEF大学的小王正在搜索', image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=120&h=120&fit=crop' },
+                { name: '老上海生煎', desc: '皮薄馅大，汤汁鲜美', tag: '必吃', searchHint: 'GHI大学的小李刚刚搜索', image: 'https://images.unsplash.com/photo-1496116218417-1a781b1c416c?w=120&h=120&fit=crop' },
+                { name: '沙县小吃', desc: '性价比之王', tag: '实惠', searchHint: 'JKL大学的小张正在搜索', image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=120&h=120&fit=crop' },
+                { name: '兰州拉面', desc: '地道西北味', tag: '推荐', searchHint: 'MNO大学的小陈5分钟前搜索', image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=120&h=120&fit=crop' },
+                { name: '黄焖鸡米饭', desc: '汤汁配饭绝了', tag: '下饭', searchHint: 'PQR大学的小刘刚刚搜索', image: 'https://images.unsplash.com/photo-1512058564366-18510be2db19?w=120&h=120&fit=crop' }
+            ],
+            new: [
+                { name: '韩式炸鸡', desc: '刚开的新店，甜辣酱超赞', tag: '新品', image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=120&h=120&fit=crop' },
+                { name: '日式居酒屋', desc: '氛围感拉满', tag: '打卡', image: 'https://images.unsplash.com/photo-1518717758536-85ae29035b6d?w=120&h=120&fit=crop' },
+                { name: '泰式料理', desc: '冬阴功汤超正宗', tag: '异国风', image: 'https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=120&h=120&fit=crop' },
+                { name: '轻食沙拉', desc: '健康低脂', tag: '减脂', image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=120&h=120&fit=crop' },
+                { name: '手作奶茶', desc: '每天现做', tag: '好喝', image: 'https://images.unsplash.com/photo-1558857563-b371033873b8?w=120&h=120&fit=crop' }
+            ],
+            sale: [
+                { name: '汉堡王', desc: '周二买一送一', tag: '5折', image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=120&h=120&fit=crop' },
+                { name: '海底捞', desc: '学生88折', tag: '优惠', image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=120&h=120&fit=crop' },
+                { name: '必胜客', desc: '下午茶半价', tag: '划算', image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=120&h=120&fit=crop' },
+                { name: '星巴克', desc: '买二送一', tag: '拼单', image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=120&h=120&fit=crop' },
+                { name: '麦当劳', desc: '1+1随心配', tag: '12元', image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=120&h=120&fit=crop' }
+            ]
+        };
+
+        const postsData = [
+            {
+                user: '美食达人小王',
+                avatar: '王',
+                time: '2小时前',
+                text: '今天发现学校后门的重庆小面真的绝了！麻辣鲜香，一碗下去超满足！推荐给大家～',
+                image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&h=200&fit=crop',
+                likes: 128,
+                comments: 32,
+                shares: 15
+            },
+            {
+                user: '吃货小李',
+                avatar: '李',
+                time: '5小时前',
+                text: '和室友一起去吃了韩式炸鸡，芝士味的超好吃！外皮酥脆，里面的肉很嫩～',
+                image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=400&h=200&fit=crop',
+                likes: 256,
+                comments: 48,
+                shares: 32
+            },
+            {
+                user: '探店小能手',
+                avatar: '探',
+                time: '1天前',
+                text: '发现一家超棒的轻食店！沙拉分量很足，酱汁也很好吃，减脂期的小伙伴可以试试～',
+                image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400&h=200&fit=crop',
+                likes: 89,
+                comments: 21,
+                shares: 8
+            }
+        ];
+
+        let currentRank = 'hot';
+
+        function login() {
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('appContainer').style.display = 'block';
+            renderRankList();
+            renderPostsList();
+        }
+
+        function switchMode(mode) {
+            const tabs = document.querySelectorAll('.mode-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            const eatSection = document.getElementById('eatSection');
+            const foodSection = document.getElementById('foodSection');
+            const buddySection = document.getElementById('buddySection');
+            
+            eatSection.classList.remove('active');
+            foodSection.classList.remove('active');
+            buddySection.classList.remove('active');
+            
+            if (mode === 'eat') {
+                eatSection.classList.add('active');
+            } else if (mode === 'food') {
+                foodSection.classList.add('active');
+                
+                if (isFirstTimeFood) {
+                    document.getElementById('scheduleModal').classList.remove('hidden');
+                } else {
+                    renderShopList();
+                }
+            } else if (mode === 'buddy') {
+                buddySection.classList.add('active');
+                renderBuddyList();
+            }
+        }
+
+        function showScheduleDisplay() {
+            document.getElementById('scheduleModal').classList.add('hidden');
+            document.getElementById('scheduleDisplayModal').classList.remove('hidden');
+        }
+
+        function confirmSchedule() {
+            hasSchedule = true;
+            isFirstTimeFood = false;
+            document.getElementById('scheduleDisplayModal').classList.add('hidden');
+            document.getElementById('courseHint').classList.remove('hidden');
+            resetFilters();
+            renderShopList();
+        }
+
+        function importSchedule(type) {
+            hasSchedule = true;
+            isFirstTimeFood = false;
+            document.getElementById('scheduleModal').classList.add('hidden');
+            document.getElementById('courseHint').classList.remove('hidden');
+            resetFilters();
+            renderShopList();
+        }
+
+        function skipSchedule() {
+            hasSchedule = false;
+            isFirstTimeFood = false;
+            document.getElementById('scheduleModal').classList.add('hidden');
+            document.getElementById('courseHint').classList.add('hidden');
+            resetFilters();
+            renderShopList();
+        }
+
+        function toggleFilter(element) {
+            const filterType = element.dataset.filter;
+            const filterValue = element.dataset.value;
+            
+            const filterContainer = element.parentElement;
+            const options = filterContainer.querySelectorAll('.filter-option');
+            options.forEach(opt => opt.classList.remove('active'));
+            element.classList.add('active');
+            
+            currentFilters[filterType] = filterValue;
+            updateCourseHint();
+            renderShopList();
+        }
+
+        function resetFilters() {
+            currentFilters = {
+                eatType: 'all',
+                cuisine: 'all',
+                distance: 'all',
+                price: 'all',
+                people: 'all'
+            };
+            
+            const allFilterOptions = document.querySelectorAll('.filter-option');
+            allFilterOptions.forEach(opt => {
+                opt.classList.remove('active');
+                if (opt.dataset.value === 'all') {
+                    opt.classList.add('active');
+                }
+            });
+        }
+
+        function updateCourseHint() {
+            const hint = document.getElementById('courseHint');
+            const hasAnyFilter = Object.values(currentFilters).some(v => v !== 'all');
+            
+            if (hasSchedule && !hasAnyFilter) {
+                hint.classList.remove('hidden');
+            } else {
+                hint.classList.add('hidden');
+            }
+        }
+
+        function filterShops() {
+            let filtered = [...shopData];
+            
+            if (currentFilters.eatType !== 'all') {
+                filtered = filtered.filter(shop => shop.eatType.includes(currentFilters.eatType));
+            }
+            
+            if (currentFilters.cuisine !== 'all') {
+                filtered = filtered.filter(shop => shop.cuisine === currentFilters.cuisine);
+            }
+            
+            if (currentFilters.distance !== 'all') {
+                const maxDist = parseInt(currentFilters.distance);
+                filtered = filtered.filter(shop => shop.distanceNum <= maxDist);
+            }
+            
+            if (currentFilters.price !== 'all') {
+                const maxPrice = parseInt(currentFilters.price);
+                if (maxPrice === 15) {
+                    filtered = filtered.filter(shop => shop.priceNum <= 15);
+                } else if (maxPrice === 30) {
+                    filtered = filtered.filter(shop => shop.priceNum > 15 && shop.priceNum <= 30);
+                } else if (maxPrice === 50) {
+                    filtered = filtered.filter(shop => shop.priceNum > 30 && shop.priceNum <= 50);
+                } else {
+                    filtered = filtered.filter(shop => shop.priceNum > 50);
+                }
+            }
+            
+            if (currentFilters.people !== 'all') {
+                const people = parseInt(currentFilters.people);
+                filtered = filtered.filter(shop => shop.people.includes(people) || (people === 4 && shop.people.includes(4)));
+            }
+            
+            if (hasSchedule && Object.values(currentFilters).every(v => v === 'all')) {
+                filtered = filtered.filter(shop => shop.isQuick);
+            }
+            
+            return filtered;
+        }
+
+        function renderShopList() {
+            const list = document.getElementById('shopList');
+            const shops = filterShops();
+            
+            list.innerHTML = shops.map(shop => {
+                const quickTag = shop.isQuick ? '<span class="shop-tag quick">速食</span>' : '';
+                const canTakeout = shop.eatType.includes('takeout');
+                const canInstore = shop.eatType.includes('instore');
+                
+                let actionsHtml = '';
+                actionsHtml = `
+                    <div class="shop-actions">
+                        ${(currentFilters.eatType === 'all' || currentFilters.eatType === 'takeout') && canTakeout ? `<button class="shop-action-btn takeout" onclick="event.stopPropagation(); openTakeout('${shop.name}')">🛵 外卖</button>` : ''}
+                        ${(currentFilters.eatType === 'all' || currentFilters.eatType === 'instore') && canInstore ? `<button class="shop-action-btn instore" onclick="event.stopPropagation(); openInstore('${shop.name}')">🏪 到店</button>` : ''}
+                    </div>
+                `;
+                
+                return `
+                    <div class="shop-card" onclick="openShopDetail('${shop.name}')">
+                        <img src="${shop.image}" class="shop-image" alt="${shop.name}">
+                        <div class="shop-info">
+                            <div class="shop-name">${shop.name}</div>
+                            <div class="shop-tags">
+                                ${shop.tags.map(tag => `<span class="shop-tag">${tag}</span>`).join('')}
+                                ${quickTag}
+                            </div>
+                            <div class="shop-bottom">
+                                <span class="shop-price">${shop.price}</span>
+                                <span class="shop-distance">${shop.distance}</span>
+                            </div>
+                        </div>
+                        ${actionsHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchRank(type) {
+            currentRank = type;
+            const tabs = document.querySelectorAll('.rank-tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            event.target.classList.add('active');
+            renderRankList();
+        }
+
+        function renderRankList() {
+            const list = document.getElementById('rankList');
+            const data = rankData[currentRank];
+            list.innerHTML = data.map((item, index) => {
+                let rankClass = 'other';
+                if (index === 0) rankClass = 'top1';
+                else if (index === 1) rankClass = 'top2';
+                else if (index === 2) rankClass = 'top3';
+                const searchHintHtml = (currentRank === 'hot' && item.searchHint) 
+                    ? `<div class="rank-search-hint">${item.searchHint}</div>` 
+                    : '';
+                return `
+                    <div class="rank-item">
+                        <div class="rank-number ${rankClass}">${index + 1}</div>
+                        <img src="${item.image}" class="rank-image" alt="${item.name}">
+                        <div class="rank-info">
+                            <div class="rank-name">${item.name}</div>
+                            <div class="rank-desc">${item.desc}</div>
+                            ${searchHintHtml}
+                        </div>
+                        <div class="rank-tag">${item.tag}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderPostsList() {
+            const list = document.getElementById('postsList');
+            list.innerHTML = postsData.map((post, index) => `
+                <div class="post-card">
+                    <div class="post-header">
+                        <div class="post-avatar">${post.avatar}</div>
+                        <div class="post-user">
+                            <div class="post-username">${post.user}</div>
+                            <div class="post-time">${post.time}</div>
+                        </div>
+                    </div>
+                    <div class="post-content">
+                        <div class="post-text">${post.text}</div>
+                        <img src="${post.image}" class="post-image" alt="美食图片">
+                        <div class="post-footer">
+                            <div class="post-action" onclick="toggleLike(this)">
+                                <span>❤️</span>
+                                <span class="like-count">${post.likes}</span>
+                            </div>
+                            <div class="post-action">
+                                <span>💬</span>
+                                <span>${post.comments}</span>
+                            </div>
+                            <div class="post-action">
+                                <span>🔗</span>
+                                <span>${post.shares}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleLike(element) {
+            element.classList.toggle('liked');
+            const countSpan = element.querySelector('.like-count');
+            let count = parseInt(countSpan.textContent);
+            if (element.classList.contains('liked')) {
+                countSpan.textContent = count + 1;
+            } else {
+                countSpan.textContent = count - 1;
+            }
+        }
+
+        let currentShop = null;
+        let cartItems = {};
+        let orderType = null;
+        let currentChatBuddy = null;
+        let buddyPosts = [];
+
+        const buddyData = [
+            {
+                id: 1,
+                user: '小明',
+                avatar: '明',
+                school: 'ABC大学',
+                major: '计算机',
+                gender: '男',
+                food: '麦当劳',
+                type: 'takeout',
+                desc: '想找个同学一起拼单麦当劳，满减还差15块！住在3号楼的同学最好～',
+                time: '10分钟前',
+                isMine: false
+            },
+            {
+                id: 2,
+                user: '小红',
+                avatar: '红',
+                school: 'DEF大学',
+                major: '经管',
+                gender: '女',
+                food: '火锅',
+                type: 'instore',
+                desc: '晚上想吃火锅，一个人太寂寞了，找个女生一起～',
+                time: '30分钟前',
+                isMine: false
+            },
+            {
+                id: 3,
+                user: '阿杰',
+                avatar: '杰',
+                school: 'ABC大学',
+                major: '机械',
+                gender: '男',
+                food: '烧烤',
+                type: 'both',
+                desc: '今晚8点想去吃烧烤，男女不限，能喝两杯的更好！',
+                time: '1小时前',
+                isMine: false
+            },
+            {
+                id: 4,
+                user: '小美',
+                avatar: '美',
+                school: 'GHI大学',
+                major: '外语',
+                gender: '女',
+                food: '日料',
+                type: 'instore',
+                desc: '周末想去吃日料，有一起的吗？最好是同校的女生～',
+                time: '2小时前',
+                isMine: false
+            }
+        ];
+
+        buddyPosts = [...buddyData];
+
+        function openShopDetail(shopName) {
+            currentShop = shopName;
+            const shop = shopData.find(s => s.name === shopName);
+            const menu = getMenuData(shopName);
+            const content = document.getElementById('orderContent');
+            
+            const canTakeout = shop.eatType.includes('takeout');
+            const canInstore = shop.eatType.includes('instore');
+            
+            content.innerHTML = `
+                <div class="order-header">
+                    <button class="back-btn" onclick="closeOrderModal()">←</button>
+                    <span class="order-title">🏪 ${shopName}</span>
+                </div>
+                <div class="shop-detail-page">
+                    <img src="${shop.image}" class="shop-detail-image" alt="${shopName}">
+                    <div class="shop-detail-info">
+                        <div class="shop-detail-name">${shopName}</div>
+                        <div class="shop-detail-tags">
+                            ${shop.tags.map(tag => `<span class="shop-tag">${tag}</span>`).join('')}
+                        </div>
+                        <div class="shop-detail-bottom">
+                            <span class="shop-detail-price">${shop.price}</span>
+                            <span class="shop-detail-distance">${shop.distance}</span>
+                        </div>
+                    </div>
+                    <div class="shop-choose-buttons">
+                        ${canTakeout ? `<button class="shop-choose-btn takeout" onclick="openTakeout('${shopName}')">🛵 外卖</button>` : ''}
+                        ${canInstore ? `<button class="shop-choose-btn instore" onclick="openInstore('${shopName}')">🏪 到店</button>` : ''}
+                    </div>
+                    <div class="shop-detail-menu">
+                        <div class="shop-detail-menu-title">🍽️ 菜单预览</div>
+                        ${menu.categories.slice(0, 1).map(cat => `
+                            <div class="shop-detail-menu-category">
+                                <div class="shop-detail-menu-cat-name">${cat.name}</div>
+                                ${cat.items.slice(0, 3).map(item => `
+                                    <div class="shop-detail-menu-item">
+                                        <img src="${item.image}" class="shop-detail-menu-item-image" alt="${item.name}">
+                                        <div>
+                                            <div class="shop-detail-menu-item-name">${item.name}</div>
+                                            <div class="shop-detail-menu-item-price">¥${item.price}</div>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="reviews-section">
+                        <div class="reviews-title">💬 评价</div>
+                        ${menu.reviews.map(review => `
+                            <div class="review-card">
+                                <div class="review-header">
+                                    <div class="review-avatar">${review.avatar}</div>
+                                    <div class="review-user-info">
+                                        <div class="review-username">${review.user}</div>
+                                        <div class="review-rating">${review.rating}</div>
+                                    </div>
+                                </div>
+                                <div class="review-text">${review.text}</div>
+                                <div class="review-time">${review.time}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('orderModal').classList.remove('hidden');
+        }
+
+        const menuData = {
+            '麦当劳 (大学城店)': {
+                categories: [
+                    { name: '人气推荐', items: [
+                        { id: 1, name: '巨无霸套餐', desc: '巨无霸+薯条+可乐', price: 35, image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&h=200&fit=crop' },
+                        { id: 2, name: '麦辣鸡腿堡', desc: '香辣酥脆，回味无穷', price: 22, image: 'https://images.unsplash.com/photo-1606755962773-d324e0a13086?w=200&h=200&fit=crop' },
+                        { id: 3, name: '薯条(大)', desc: '金黄酥脆', price: 12, image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=200&h=200&fit=crop' }
+                    ]},
+                    { name: '超值午餐', items: [
+                        { id: 4, name: '板烧鸡腿堡套餐', desc: '板烧鸡腿堡+薯条+可乐', price: 28, image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=200&h=200&fit=crop' }
+                    ]}
+                ],
+                combos: [
+                    { name: '双人分享餐', items: '巨无霸×2 + 薯条×2 + 可乐×2', price: 68, originalPrice: 88 },
+                    { name: '家庭套餐', items: '3个汉堡 + 2份薯条 + 4杯可乐', price: 99, originalPrice: 128 }
+                ],
+                reviews: [
+                    { user: '小明', avatar: 'M', rating: '⭐⭐⭐⭐⭐', text: '巨无霸太好吃了！每次必点，配送也很快。', time: '2小时前' },
+                    { user: '花花', avatar: 'H', rating: '⭐⭐⭐⭐', text: '麦辣鸡腿堡有点辣，但味道不错，推荐不能吃辣的同学慎点。', time: '5小时前' },
+                    { user: '阿杰', avatar: 'A', rating: '⭐⭐⭐⭐⭐', text: '薯条金黄酥脆，趁热吃最好！', time: '1天前' }
+                ]
+            },
+            '重庆小面王': {
+                categories: [
+                    { name: '招牌小面', items: [
+                        { id: 1, name: '招牌麻辣小面', desc: '麻辣鲜香，地道重庆味', price: 16, image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=200&h=200&fit=crop' },
+                        { id: 2, name: '豌杂小面', desc: '豌豆+杂酱，口感丰富', price: 18, image: 'https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=200&h=200&fit=crop' }
+                    ]},
+                    { name: '特色小吃', items: [
+                        { id: 3, name: '酸辣粉', desc: '酸辣开胃', price: 12, image: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=200&h=200&fit=crop' }
+                    ]}
+                ],
+                combos: [
+                    { name: '单人套餐', items: '招牌小面 + 酸梅汤', price: 20, originalPrice: 24 },
+                    { name: '双人套餐', items: '招牌小面×2 + 酸辣粉×1 + 酸梅汤×2', price: 45, originalPrice: 58 }
+                ],
+                reviews: [
+                    { user: '吃货小王', avatar: '吃', rating: '⭐⭐⭐⭐⭐', text: '太正宗了！麻辣味十足，吃完全身都暖和了。', time: '3小时前' },
+                    { user: '辣椒爱好者', avatar: '辣', rating: '⭐⭐⭐⭐⭐', text: '豌杂小面绝了！豌豆煮得很软烂，杂酱很香。', time: '6小时前' }
+                ]
+            },
+            '肯德基 (大学城店)': {
+                categories: [
+                    { name: '人气推荐', items: [
+                        { id: 1, name: '香辣鸡腿堡套餐', desc: '香辣鸡腿堡+薯条+可乐', price: 32, image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=200&h=200&fit=crop' },
+                        { id: 2, name: '吮指原味鸡', desc: '经典美味，外酥里嫩', price: 25, image: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=200&h=200&fit=crop' }
+                    ]}
+                ],
+                combos: [
+                    { name: '全家桶', items: '吮指原味鸡×5 + 香辣鸡翅×3 + 可乐×3', price: 99, originalPrice: 138 }
+                ],
+                reviews: [
+                    { user: '炸鸡控', avatar: '炸', rating: '⭐⭐⭐⭐⭐', text: '吮指原味鸡永远的神！', time: '1小时前' }
+                ]
+            }
+        };
+
+        function getMenuData(shopName) {
+            if (menuData[shopName]) {
+                return menuData[shopName];
+            }
+            return {
+                categories: [
+                    { name: '招牌菜品', items: [
+                        { id: 1, name: '招牌特色菜', desc: '本店招牌，不容错过', price: 28, image: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&h=200&fit=crop' },
+                        { id: 2, name: '人气推荐', desc: '大家都在点', price: 22, image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop' }
+                    ]}
+                ],
+                combos: [
+                    { name: '超值套餐', items: '招牌菜 + 饮品', price: 35, originalPrice: 45 }
+                ],
+                reviews: [
+                    { user: '美食家', avatar: '美', rating: '⭐⭐⭐⭐⭐', text: '味道很不错，下次还会再来！', time: '2天前' },
+                    { user: '探店达人', avatar: '探', rating: '⭐⭐⭐⭐', text: '环境很好，服务也不错。', time: '3天前' }
+                ]
+            };
+        }
+
+        function openTakeout(shopName) {
+            currentShop = shopName;
+            orderType = 'takeout';
+            cartItems = {};
+            renderMenuPage();
+            document.getElementById('orderModal').classList.remove('hidden');
+        }
+
+        function openInstore(shopName) {
+            currentShop = shopName;
+            orderType = 'instore';
+            cartItems = {};
+            renderInstorePage();
+            document.getElementById('orderModal').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('orderModal').classList.add('hidden');
+            currentShop = null;
+            cartItems = {};
+        }
+
+        function renderMenuPage() {
+            const menu = getMenuData(currentShop);
+            const content = document.getElementById('orderContent');
+            
+            let menuHtml = menu.categories.map(cat => `
+                <div class="menu-category">
+                    <div class="menu-category-title">${cat.name}</div>
+                    ${cat.items.map(item => `
+                        <div class="menu-item">
+                            <img src="${item.image}" class="menu-item-image" alt="${item.name}">
+                            <div class="menu-item-info">
+                                <div class="menu-item-name">${item.name}</div>
+                                <div class="menu-item-desc">${item.desc}</div>
+                                <div class="menu-item-bottom">
+                                    <span class="menu-item-price">¥${item.price}</span>
+                                    <div class="quantity-control">
+                                        <button class="quantity-btn" onclick="removeFromCart(${item.id})" ${!cartItems[item.id] ? 'disabled' : ''}>-</button>
+                                        <span class="quantity-num">${cartItems[item.id] || 0}</span>
+                                        <button class="quantity-btn" onclick="addToCart(${item.id}, '${item.name}', ${item.price})">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+
+            let reviewsHtml = `
+                <div class="reviews-section">
+                    <div class="reviews-title">💬 评价</div>
+                    ${menu.reviews.map(review => `
+                        <div class="review-card">
+                            <div class="review-header">
+                                <div class="review-avatar">${review.avatar}</div>
+                                <div class="review-user-info">
+                                    <div class="review-username">${review.user}</div>
+                                    <div class="review-rating">${review.rating}</div>
+                                </div>
+                            </div>
+                            <div class="review-text">${review.text}</div>
+                            <div class="review-time">${review.time}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            const total = calculateTotal();
+            
+            content.innerHTML = `
+                <div class="order-header">
+                    <button class="back-btn" onclick="closeOrderModal()">←</button>
+                    <span class="order-title">🛵 ${currentShop} - 外卖</span>
+                </div>
+                <div class="menu-section" style="padding-bottom: 80px;">
+                    ${menuHtml}
+                    ${reviewsHtml}
+                </div>
+                <div class="order-cart">
+                    <div class="cart-total">
+                        合计: <span class="cart-total-price">¥${total}</span>
+                    </div>
+                    <button class="cart-btn" onclick="goToAddress()" ${total === 0 ? 'disabled' : ''}>去结算</button>
+                </div>
+            `;
+        }
+
+        function renderInstorePage() {
+            const menu = getMenuData(currentShop);
+            const content = document.getElementById('orderContent');
+            
+            let menuHtml = menu.categories.map(cat => `
+                <div class="menu-category">
+                    <div class="menu-category-title">${cat.name}</div>
+                    ${cat.items.map(item => `
+                        <div class="menu-item">
+                            <img src="${item.image}" class="menu-item-image" alt="${item.name}">
+                            <div class="menu-item-info">
+                                <div class="menu-item-name">${item.name}</div>
+                                <div class="menu-item-desc">${item.desc}</div>
+                                <div class="menu-item-bottom">
+                                    <span class="menu-item-price">¥${item.price}</span>
+                                    <div class="quantity-control">
+                                        <button class="quantity-btn" onclick="removeFromCart(${item.id})" ${!cartItems[item.id] ? 'disabled' : ''}>-</button>
+                                        <span class="quantity-num">${cartItems[item.id] || 0}</span>
+                                        <button class="quantity-btn" onclick="addToCart(${item.id}, '${item.name}', ${item.price})">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+
+            let comboHtml = `
+                <div class="combo-section">
+                    <div class="combo-title">
+                        🎁 超值套餐
+                        <span class="combo-badge">限时优惠</span>
+                    </div>
+                    ${menu.combos.map((combo, idx) => `
+                        <div class="combo-item">
+                            <div>
+                                <div style="font-weight: 500;">${combo.name}</div>
+                                <div style="font-size: 12px; color: #999;">${combo.items}</div>
+                            </div>
+                            <div>
+                                <span class="combo-price">¥${combo.price}</span>
+                                <span class="combo-original-price">¥${combo.originalPrice}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            let reviewsHtml = `
+                <div class="reviews-section">
+                    <div class="reviews-title">💬 评价</div>
+                    ${menu.reviews.map(review => `
+                        <div class="review-card">
+                            <div class="review-header">
+                                <div class="review-avatar">${review.avatar}</div>
+                                <div class="review-user-info">
+                                    <div class="review-username">${review.user}</div>
+                                    <div class="review-rating">${review.rating}</div>
+                                </div>
+                            </div>
+                            <div class="review-text">${review.text}</div>
+                            <div class="review-time">${review.time}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            const total = calculateTotal();
+            
+            content.innerHTML = `
+                <div class="order-header">
+                    <button class="back-btn" onclick="closeOrderModal()">←</button>
+                    <span class="order-title">🏪 ${currentShop} - 到店</span>
+                </div>
+                <div class="menu-section" style="padding-bottom: 80px;">
+                    ${comboHtml}
+                    ${menuHtml}
+                    ${reviewsHtml}
+                </div>
+                <div class="order-cart">
+                    <div class="cart-total">
+                        合计: <span class="cart-total-price">¥${total}</span>
+                    </div>
+                    <button class="cart-btn" onclick="confirmInstoreOrder()" ${total === 0 ? 'disabled' : ''}>确认点单</button>
+                </div>
+            `;
+        }
+
+        function addToCart(id, name, price) {
+            if (!cartItems[id]) {
+                cartItems[id] = { name, price, quantity: 0 };
+            }
+            cartItems[id].quantity++;
+            if (orderType === 'takeout') {
+                renderMenuPage();
+            } else {
+                renderInstorePage();
+            }
+        }
+
+        function removeFromCart(id) {
+            if (cartItems[id] && cartItems[id].quantity > 0) {
+                cartItems[id].quantity--;
+                if (cartItems[id].quantity === 0) {
+                    delete cartItems[id];
+                }
+            }
+            if (orderType === 'takeout') {
+                renderMenuPage();
+            } else {
+                renderInstorePage();
+            }
+        }
+
+        function calculateTotal() {
+            return Object.values(cartItems).reduce((sum, item) => sum + item.price * item.quantity, 0);
+        }
+
+        function goToAddress() {
+            const total = calculateTotal();
+            const content = document.getElementById('orderContent');
+            
+            content.innerHTML = `
+                <div class="order-header">
+                    <button class="back-btn" onclick="renderMenuPage()">←</button>
+                    <span class="order-title">📝 填写订单</span>
+                </div>
+                <div class="address-form">
+                    <div class="address-group">
+                        <label class="address-label">收货人</label>
+                        <input type="text" class="address-input" id="receiverName" placeholder="请输入收货人姓名" value="同学">
+                    </div>
+                    <div class="address-group">
+                        <label class="address-label">联系电话</label>
+                        <input type="text" class="address-input" id="receiverPhone" placeholder="请输入联系电话" value="19232158057">
+                    </div>
+                    <div class="address-group">
+                        <label class="address-label">收货地址</label>
+                        <input type="text" class="address-input" id="receiverAddress" placeholder="请输入收货地址" value="ABC大学学生公寓3号楼">
+                    </div>
+                    <div class="address-group">
+                        <label class="address-label">备注</label>
+                        <input type="text" class="address-input" id="orderRemark" placeholder="选填，如：少辣、不要香菜">
+                    </div>
+                    <div style="background: #f9f9f9; padding: 16px; border-radius: 8px; margin-top: 20px;">
+                        <div style="font-weight: 500; margin-bottom: 12px;">订单明细</div>
+                        ${Object.values(cartItems).map(item => `
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px;">
+                                <span>${item.name} × ${item.quantity}</span>
+                                <span>¥${item.price * item.quantity}</span>
+                            </div>
+                        `).join('')}
+                        <div style="border-top: 1px solid #e0e0e0; margin-top: 12px; padding-top: 12px; display: flex; justify-content: space-between; font-weight: bold;">
+                            <span>总计</span>
+                            <span style="color: #ff6b35;">¥${total}</span>
+                        </div>
+                    </div>
+                    <button class="cart-btn" style="width: 100%; margin-top: 20px;" onclick="submitOrder()">提交订单</button>
+                </div>
+            `;
+        }
+
+        function submitOrder() {
+            const total = calculateTotal();
+            const content = document.getElementById('orderContent');
+            
+            content.innerHTML = `
+                <div class="order-header">
+                    <button class="back-btn" onclick="closeOrderModal()">✕</button>
+                    <span class="order-title">✅ 订单已提交</span>
+                </div>
+                <div class="status-page">
+                    <div class="status-icon">🛵</div>
+                    <div class="status-title">骑手已接单</div>
+                    <div class="status-desc">骑手正在赶往商家，预计30分钟送达</div>
+                    <div class="status-info">
+                        <div class="status-info-item">
+                            <span>订单号</span>
+                            <span>DD${Date.now().toString().slice(-8)}</span>
+                        </div>
+                        <div class="status-info-item">
+                            <span>商家</span>
+                            <span>${currentShop}</span>
+                        </div>
+                        <div class="status-info-item">
+                            <span>收货地址</span>
+                            <span>ABC大学学生公寓3号楼</span>
+                        </div>
+                        <div class="status-info-item">
+                            <span>订单金额</span>
+                            <span style="color: #ff6b35; font-weight: bold;">¥${total}</span>
+                        </div>
+                    </div>
+                    <button class="cart-btn" onclick="closeOrderModal()">返回首页</button>
+                </div>
+            `;
+        }
+
+        function confirmInstoreOrder() {
+            const total = calculateTotal();
+            const content = document.getElementById('orderContent');
+            
+            content.innerHTML = `
+                <div class="order-header">
+                    <button class="back-btn" onclick="closeOrderModal()">✕</button>
+                    <span class="order-title">✅ 点单成功</span>
+                </div>
+                <div class="status-page">
+                    <div class="status-icon">📋</div>
+                    <div class="status-title">点单成功</div>
+                    <div class="status-desc">后厨正在准备中，请您找位置就坐</div>
+                    <div class="status-info">
+                        <div class="status-info-item">
+                            <span>取餐号</span>
+                            <span style="font-size: 24px; color: #ff6b35; font-weight: bold;">A0${Math.floor(Math.random() * 10) + 1}</span>
+                        </div>
+                        <div class="status-info-item">
+                            <span>商家</span>
+                            <span>${currentShop}</span>
+                        </div>
+                        <div class="status-info-item">
+                            <span>订单金额</span>
+                            <span style="color: #ff6b35; font-weight: bold;">¥${total}</span>
+                        </div>
+                    </div>
+                    <button class="cart-btn" onclick="closeOrderModal()">返回首页</button>
+                </div>
+            `;
+        }
+
+        function renderBuddyList() {
+            const list = document.getElementById('buddyList');
+            list.innerHTML = buddyPosts.map(post => {
+                let typeTag = '';
+                if (post.type === 'takeout') {
+                    typeTag = '<span class="buddy-card-tag takeout">🛵 拼单点外卖</span>';
+                } else if (post.type === 'instore') {
+                    typeTag = '<span class="buddy-card-tag instore">🏪 结伴到店</span>';
+                } else {
+                    typeTag = '<span class="buddy-card-tag takeout">🛵 外卖</span><span class="buddy-card-tag instore">🏪 到店</span>';
+                }
+
+                const schoolTag = post.school !== 'all' ? `<span class="buddy-card-tag">🏫 ${post.school}</span>` : '';
+                const genderTag = post.gender !== 'all' ? `<span class="buddy-card-tag">${post.gender === 'male' ? '♂️ 男生' : '♀️ 女生'}</span>` : '';
+                const majorTag = post.major ? `<span class="buddy-card-tag">📚 ${post.major}</span>` : '';
+
+                const deleteBtn = post.isMine 
+                    ? `<button class="buddy-card-action-btn delete" onclick="event.stopPropagation(); deleteBuddyPost(${post.id})">删除</button>` 
+                    : '';
+
+                return `
+                    <div class="buddy-card" onclick="openChat(${post.id})">
+                        <div class="buddy-card-header">
+                            <div class="buddy-card-avatar">${post.avatar}</div>
+                            <div class="buddy-card-user">
+                                <div class="buddy-card-name">${post.user}</div>
+                                <div class="buddy-card-meta">${post.school} · ${post.major}</div>
+                            </div>
+                        </div>
+                        <div class="buddy-card-content">
+                            <div class="buddy-card-food">🍽️ 想吃：${post.food}</div>
+                            <div class="buddy-card-tags">
+                                ${typeTag}
+                                ${schoolTag}
+                                ${genderTag}
+                                ${majorTag}
+                            </div>
+                            <div class="buddy-card-desc">${post.desc}</div>
+                        </div>
+                        <div class="buddy-card-footer">
+                            <span class="buddy-card-time">${post.time}</span>
+                            <div class="buddy-card-actions">
+                                ${deleteBtn}
+                                <button class="buddy-card-action-btn chat" onclick="event.stopPropagation(); openChat(${post.id})">💬 聊天</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openPostBuddyModal() {
+            document.getElementById('postBuddyModal').classList.remove('hidden');
+        }
+
+        function closePostBuddyModal() {
+            document.getElementById('postBuddyModal').classList.add('hidden');
+        }
+
+        function submitBuddyPost() {
+            const food = document.getElementById('buddyFood').value;
+            const type = document.querySelector('input[name="buddyType"]:checked').value;
+            const schoolSelect = document.getElementById('buddySchool');
+            const school = schoolSelect.options[schoolSelect.selectedIndex].text;
+            const gender = document.querySelector('input[name="buddyGender"]:checked').value;
+            const major = document.getElementById('buddyMajor').value;
+            const desc = document.getElementById('buddyDesc').value;
+
+            if (!food) {
+                alert('请填写想吃什么！');
+                return;
+            }
+
+            const newPost = {
+                id: Date.now(),
+                user: '我',
+                avatar: '我',
+                school: school === '不限学校' ? 'ABC大学' : school,
+                major: major || '计算机',
+                gender: gender === 'all' ? '男' : (gender === 'male' ? '男' : '女'),
+                food: food,
+                type: type,
+                desc: desc || '想找个饭搭子一起吃饭～',
+                time: '刚刚',
+                isMine: true
+            };
+
+            buddyPosts.unshift(newPost);
+            renderBuddyList();
+            closePostBuddyModal();
+
+            document.getElementById('buddyFood').value = '';
+            document.getElementById('buddyMajor').value = '';
+            document.getElementById('buddyDesc').value = '';
+        }
+
+        function deleteBuddyPost(id) {
+            if (confirm('确定要删除这条帖子吗？')) {
+                buddyPosts = buddyPosts.filter(post => post.id !== id);
+                renderBuddyList();
+            }
+        }
+
+
+
+        function closeChatModal() {
+            document.getElementById('chatModal').classList.add('hidden');
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const messagesDiv = document.getElementById('chatMessages');
+            messagesDiv.innerHTML += `
+                <div class="chat-message sent">
+                    ${message}
+                </div>
+            `;
+            
+            input.value = '';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            setTimeout(() => {
+                const responses = [
+                    '好的！那我们什么时候去？',
+                    '没问题！我在学校门口等你～',
+                    '太好了！终于找到饭搭子了！',
+                    '可以呀！那我们约个时间？',
+                    '太棒了！等我10分钟，收拾一下就出门！'
+                ];
+                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                
+                messagesDiv.innerHTML += `
+                    <div class="chat-message received">
+                        ${randomResponse}
+                    </div>
+                `;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }, 1500);
+        }
+
+        function handleChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendChatMessage();
+            }
+        }
+
+        function openUserCenter() {
+            document.getElementById('userCenterModal').classList.remove('hidden');
+        }
+
+        function closeUserCenter() {
+            document.getElementById('userCenterModal').classList.add('hidden');
+        }
+
+        let currentGroupChatBuddy = null;
+        let hasAppliedToGroup = false;
+
+        function applyToGroup() {
+            if (hasAppliedToGroup) return;
+            
+            hasAppliedToGroup = true;
+            const btn = document.querySelector('.apply-group-btn');
+            btn.textContent = '⏳ 申请中...';
+            btn.classList.add('applied');
+            
+            const messagesDiv = document.getElementById('chatMessages');
+            messagesDiv.innerHTML += `
+                <div class="chat-message sent">
+                    我想申请加入群聊～
+                </div>
+            `;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            setTimeout(() => {
+                messagesDiv.innerHTML += `
+                    <div class="chat-message received">
+                        好的！我已经通过你的申请了，欢迎加入群聊！
+                    </div>
+                `;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                
+                btn.textContent = '✅ 已同意，进入群聊';
+                btn.onclick = enterGroupChat;
+            }, 2000);
+        }
+
+        function enterGroupChat() {
+            closeChatModal();
+            currentGroupChatBuddy = currentChatBuddy;
+            
+            const groupName = `${currentGroupChatBuddy.food}约饭群`;
+            document.getElementById('groupChatTitle').textContent = groupName;
+            document.getElementById('groupChatModal').classList.remove('hidden');
+            
+            const groupMessagesDiv = document.getElementById('groupChatMessages');
+            groupMessagesDiv.innerHTML = `
+                <div class="chat-message received">
+                    <div style="font-size: 12px; color: #667eea; margin-bottom: 4px;">${currentGroupChatBuddy.user}</div>
+                    欢迎新朋友加入！大家一起约饭呀～
+                </div>
+                <div class="chat-message received">
+                    <div style="font-size: 12px; color: #764ba2; margin-bottom: 4px;">小红</div>
+                    欢迎欢迎！今天有人一起去吃吗？
+                </div>
+                <div class="chat-message received">
+                    <div style="font-size: 12px; color: #4CAF50; margin-bottom: 4px;">阿杰</div>
+                    我可以！什么时候去？
+                </div>
+            `;
+            groupMessagesDiv.scrollTop = groupMessagesDiv.scrollHeight;
+            
+            hasAppliedToGroup = false;
+            const btn = document.querySelector('.apply-group-btn');
+            btn.textContent = '👥 申请进群';
+            btn.classList.remove('applied');
+            btn.onclick = applyToGroup;
+        }
+
+        function closeGroupChat() {
+            document.getElementById('groupChatModal').classList.add('hidden');
+        }
+
+        function sendGroupChatMessage() {
+            const input = document.getElementById('groupChatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const messagesDiv = document.getElementById('groupChatMessages');
+            messagesDiv.innerHTML += `
+                <div class="chat-message sent">
+                    ${message}
+                </div>
+            `;
+            
+            input.value = '';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            setTimeout(() => {
+                const responses = [
+                    { name: currentGroupChatBuddy.user, color: '#667eea', text: '好主意！' },
+                    { name: '小红', color: '#764ba2', text: '我觉得可以！' },
+                    { name: '阿杰', color: '#4CAF50', text: '没问题！' },
+                    { name: '小美', color: '#FF6B6B', text: '太棒了！' }
+                ];
+                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                
+                messagesDiv.innerHTML += `
+                    <div class="chat-message received">
+                        <div style="font-size: 12px; color: ${randomResponse.color}; margin-bottom: 4px;">${randomResponse.name}</div>
+                        ${randomResponse.text}
+                    </div>
+                `;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }, 1500);
+        }
+
+        function handleGroupChatKeypress(event) {
+            if (event.key === 'Enter') {
+                sendGroupChatMessage();
+            }
+        }
+
+        function openChat(id) {
+            currentChatBuddy = buddyPosts.find(post => post.id === id);
+            document.getElementById('chatTitle').textContent = `和${currentChatBuddy.user}聊天`;
+            document.getElementById('chatModal').classList.remove('hidden');
+            
+            const messagesDiv = document.getElementById('chatMessages');
+            
+            if (currentChatBuddy.isMine) {
+                messagesDiv.innerHTML = `
+                    <div class="chat-message received">
+                        你好呀～看到你找饭搭子的帖子了！
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    messagesDiv.innerHTML += `
+                        <div class="chat-message received">
+                            我也想吃${currentChatBuddy.food}，一起吗？
+                        </div>
+                    `;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                }, 1000);
+            } else {
+                messagesDiv.innerHTML = `
+                    <div class="chat-message sent">
+                        你好呀～看到你找饭搭子的帖子了！
+                    </div>
+                `;
+                
+                setTimeout(() => {
+                    messagesDiv.innerHTML += `
+                        <div class="chat-message sent">
+                            我也想吃${currentChatBuddy.food}，一起吗？
+                        </div>
+                    `;
+                    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    
+                    setTimeout(() => {
+                        messagesDiv.innerHTML += `
+                            <div class="chat-message received">
+                                好呀好呀！终于找到饭搭子了！
+                            </div>
+                        `;
+                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    }, 1500);
+                }, 1000);
+            }
+            
+            hasAppliedToGroup = false;
+            const btn = document.querySelector('.apply-group-btn');
+            btn.textContent = '👥 申请进群';
+            btn.classList.remove('applied');
+            btn.onclick = applyToGroup;
+        }
+
+        const myBuddiesData = [
+            { id: 1, name: '小明', avatar: '明', school: 'ABC大学', food: '麦当劳', time: '昨天' },
+            { id: 2, name: '小红', avatar: '红', school: 'DEF大学', food: '火锅', time: '3天前' }
+        ];
+
+        const myGroupsData = [
+            { id: 1, name: '麦当劳约饭群', avatar: '麦', members: 5, lastMessage: '今天有人一起去吗？' },
+            { id: 2, name: '火锅爱好者群', avatar: '火', members: 8, lastMessage: '周末约一波！' }
+        ];
+
+        const myMessagesData = [
+            { id: 1, title: '小明', avatar: '明', content: '明天中午一起去吃麦当劳吧！', time: '10分钟前' },
+            { id: 2, title: '系统通知', avatar: '📢', content: '你已成功加入"麦当劳约饭群"', time: '1小时前' },
+            { id: 3, title: '小红', avatar: '红', content: '好的，那我们周末见！', time: '昨天' }
+        ];
+
+        function openMyBuddies() {
+            document.getElementById('myBuddiesModal').classList.remove('hidden');
+            const content = document.getElementById('myBuddiesContent');
+            
+            if (myBuddiesData.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">👫</div>
+                        <div>还没有饭搭子哦</div>
+                        <div style="font-size: 13px; margin-top: 8px;">快去寻找饭搭子吧～</div>
+                    </div>
+                `;
+            } else {
+                content.innerHTML = myBuddiesData.map(buddy => `
+                    <div class="buddy-item">
+                        <div class="buddy-avatar">${buddy.avatar}</div>
+                        <div class="buddy-info">
+                            <div class="buddy-name">${buddy.name}</div>
+                            <div class="buddy-detail">${buddy.school} · 一起吃${buddy.food}</div>
+                        </div>
+                        <div style="font-size: 12px; color: #999;">${buddy.time}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function closeMyBuddies() {
+            document.getElementById('myBuddiesModal').classList.add('hidden');
+        }
+
+        function openMyGroups() {
+            document.getElementById('myGroupsModal').classList.remove('hidden');
+            const content = document.getElementById('myGroupsContent');
+            
+            if (myGroupsData.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">👥</div>
+                        <div>还没有加入群聊哦</div>
+                        <div style="font-size: 13px; margin-top: 8px;">快去申请加入群聊吧～</div>
+                    </div>
+                `;
+            } else {
+                content.innerHTML = myGroupsData.map(group => `
+                    <div class="group-item">
+                        <div class="group-avatar">${group.avatar}</div>
+                        <div class="group-info">
+                            <div class="group-name">${group.name}</div>
+                            <div class="group-detail">${group.members}人 · ${group.lastMessage}</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function closeMyGroups() {
+            document.getElementById('myGroupsModal').classList.add('hidden');
+        }
+
+        function openMyMessages() {
+            document.getElementById('myMessagesModal').classList.remove('hidden');
+            const content = document.getElementById('myMessagesContent');
+            
+            if (myMessagesData.length === 0) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">💬</div>
+                        <div>暂无消息</div>
+                    </div>
+                `;
+            } else {
+                content.innerHTML = myMessagesData.map(msg => `
+                    <div class="message-item">
+                        <div class="message-avatar">${msg.avatar}</div>
+                        <div class="message-info">
+                            <div class="message-title">${msg.title}</div>
+                            <div class="message-detail">${msg.content}</div>
+                        </div>
+                        <div style="font-size: 12px; color: #999;">${msg.time}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function closeMyMessages() {
+            document.getElementById('myMessagesModal').classList.add('hidden');
+        }
+
+        function openCustomerService() {
+            closeUserCenter();
+            document.getElementById('customerServiceModal').classList.remove('hidden');
+        }
+
+        function closeCustomerService() {
+            document.getElementById('customerServiceModal').classList.add('hidden');
+        }
+
+        function sendCustomerServiceMessage() {
+            const input = document.getElementById('customerServiceInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            const messagesDiv = document.getElementById('customerServiceMessages');
+            messagesDiv.innerHTML += `
+                <div class="chat-message sent">
+                    ${message}
+                </div>
+            `;
+            
+            input.value = '';
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            
+            setTimeout(() => {
+                const responses = [
+                    '非常感谢您的咨询！我们会尽快为您处理的。',
+                    '您好！这个问题我们已经记录了，会尽快反馈给相关部门。',
+                    '感谢您的反馈！我们会不断改进我们的服务。',
+                    '您好！有什么具体问题可以详细描述一下吗？',
+                    '非常感谢您对我们的支持！我们会努力做得更好的！'
+                ];
+                const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                
+                messagesDiv.innerHTML += `
+                    <div class="chat-message received">
+                        ${randomResponse}
+                    </div>
+                `;
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }, 1500);
+        }
+
+        function handleCustomerServiceKeypress(event) {
+            if (event.key === 'Enter') {
+                sendCustomerServiceMessage();
+            }
+        }
+
+        function openComplaint() {
+            closeUserCenter();
+            document.getElementById('complaintModal').classList.remove('hidden');
+        }
+
+        function closeComplaint() {
+            document.getElementById('complaintModal').classList.add('hidden');
+        }
+
+        function submitComplaint() {
+            const type = document.getElementById('complaintType').value;
+            const content = document.getElementById('complaintContent').value.trim();
+            
+            if (!type) {
+                alert('请选择投诉类型！');
+                return;
+            }
+            
+            if (!content) {
+                alert('请填写详细描述！');
+                return;
+            }
+            
+            alert('感谢您的反馈！我们已经收到您的投诉，会尽快处理并回复您！');
+            closeComplaint();
+            
+            document.getElementById('complaintType').value = '';
+            document.getElementById('complaintContent').value = '';
+            document.getElementById('complaintContact').value = '';
+        }
+    </script>
+</body>
+</html>
